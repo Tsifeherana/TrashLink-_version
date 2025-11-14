@@ -1,0 +1,44 @@
+name: Générer Recommandations Quotidiennes
+
+on:
+  # Tous les jours à 3h du matin (heure Madagascar)
+  schedule:
+    - cron: '0 0 * * *'  # 3h Antananarivo = 0h UTC
+  
+  # Permettre exécution manuelle
+  workflow_dispatch:
+
+jobs:
+  generate-recommendations:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          cd recommendation-engine
+          pip install -r requirements.txt
+      
+      - name: Generate recommendations
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          cd recommendation-engine
+          python engine.py
+      
+      - name: Notification de succès
+        if: success()
+        run: echo "✅ Recommandations générées avec succès!"
+      
+      - name: Notification d'échec
+        if: failure()
+        run: echo "❌ Échec de la génération des recommandations"
